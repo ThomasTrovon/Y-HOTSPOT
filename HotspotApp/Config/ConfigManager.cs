@@ -135,6 +135,7 @@ public static class ConfigManager
 
         normalized.Channel = HotspotApp.Services.Infrastructure.ChannelRecoveryPolicy.IsSupportedChannel(config.Channel) ? config.Channel : 0;
         normalized.UseCustomDns = config.UseCustomDns;
+        normalized.AutoReconnect = config.AutoReconnect;
         normalized.UseManualDns = config.UseManualDns;
         normalized.PreferredDns = (config.PreferredDns ?? "").Trim();
         normalized.AlternateDns = (config.AlternateDns ?? "").Trim();

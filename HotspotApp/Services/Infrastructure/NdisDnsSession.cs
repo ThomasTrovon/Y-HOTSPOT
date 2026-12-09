@@ -34,7 +34,7 @@ internal sealed partial class NdisDnsSession
     private TcpListener? tcp;
     private Task? capture;
     private long received, sent, resolved, errors;
-    private int nextClient, consecutiveErrors;
+    private int nextClient;
     public Task Failure => failure.Task;
 
     public async Task StartAsync(Guid upstreamId, Guid hotspotId, CancellationToken token, IPAddress[]? manualServers = null)
@@ -232,14 +232,15 @@ internal sealed partial class NdisDnsSession
         try
         {
             var answer = await resolver.ResolveAsync(query, stop.Token);
-            Interlocked.Increment(ref resolved); Interlocked.Exchange(ref consecutiveErrors, 0);
+            Interlocked.Increment(ref resolved);
             return answer;
         }
         catch (InvalidDataException) { return null; } // Um cliente malformado não derruba o serviço.
         catch (Exception ex) when (ex is IOException or SocketException)
         {
             Interlocked.Increment(ref errors);
-            if (Interlocked.Increment(ref consecutiveErrors) >= 5) Fail(ex);
+            // An upstream failure affects this query. Keep the forwarding workers
+            // running so later queries can succeed when the upstream recovers.
             return null;
         }
     }

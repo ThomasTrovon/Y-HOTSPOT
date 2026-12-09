@@ -32,6 +32,7 @@ public class HotspotConfig
     // Zero delegates to Windows by default; manual candidates require a UI warning.
     public int Channel { get; set; } = 0;
     public bool UseCustomDns { get; set; } = false;
+    public bool AutoReconnect { get; set; }
     public bool UseManualDns { get; set; } = false;
     public string PreferredDns { get; set; } = "";
     public string AlternateDns { get; set; } = "";

@@ -93,6 +93,26 @@ public sealed partial class SettingsViewModel : ViewModelBase, ViewModelBase.IIn
     private bool _enableService;
     private bool _disableAutoConfig;
     private bool _useCustomDns;
+    private bool _autoReconnect;
+    public bool AutoReconnect
+    {
+        get => _autoReconnect;
+        set
+        {
+            if (SetProperty(ref _autoReconnect, value) && _manualSession.OwnsSession)
+                _ = UpdateAutoReconnectAsync(value);
+        }
+    }
+
+    private async Task UpdateAutoReconnectAsync(bool enabled)
+    {
+        try { await _manualSession.SetAutoReconnectAsync(enabled); }
+        catch (Exception ex)
+        {
+            ManualTestDiagnostics.Write("Não foi possível atualizar a religação automática", ex);
+            TestStatus = AppStrings.Format("Text_TestFailed", ex.Message);
+        }
+    }
     public bool UseCustomDns { get => _useCustomDns; set { SetProperty(ref _useCustomDns, value); OnPropertyChanged(nameof(DnsOptionsVisibility)); OnPropertyChanged(nameof(ManualDnsVisibility)); } }
     public IReadOnlyList<SelectionOption<bool>> DnsModeOptions { get; } = new[]
     {
@@ -348,6 +368,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ViewModelBase.IIn
         MaxClientCount = config.MaxClientCount;
         DisableAutoConfig = config.DisableAutoConfig;
         UseCustomDns = config.UseCustomDns;
+        AutoReconnect = config.AutoReconnect;
         SelectedDnsMode = DnsModeOptions.Single(o => o.Value == config.UseManualDns);
         PreferredDns = config.PreferredDns;
         AlternateDns = config.AlternateDns;
@@ -545,6 +566,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ViewModelBase.IIn
             TargetAdapterId = SelectedTarget?.Value,
             Channel = SelectedChannel?.Value ?? 0,
             UseCustomDns = UseCustomDns,
+            AutoReconnect = AutoReconnect,
             UseManualDns = SelectedDnsMode?.Value == true,
             PreferredDns = PreferredDns.Trim(),
             AlternateDns = AlternateDns.Trim(),

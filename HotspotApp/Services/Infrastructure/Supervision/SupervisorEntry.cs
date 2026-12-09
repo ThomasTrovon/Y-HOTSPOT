@@ -108,6 +108,7 @@ public static class SupervisorEntry
         public Task Failure => session.Failure;
         public bool OwnsSession => session.OwnsSession;
         public bool HasPending => session.HasPending;
+        public bool WasStoppedExternally => session.WasStoppedExternally;
         public void CancelPendingStart() => session.CancelPendingStart();
         public Task StartAsync(JsonElement config) => session.StartAsync(
             config.Deserialize<HotspotConfig>() ?? throw new InvalidOperationException("Configuração ausente."));

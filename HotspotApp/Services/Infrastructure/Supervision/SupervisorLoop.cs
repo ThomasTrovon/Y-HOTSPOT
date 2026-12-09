@@ -9,6 +9,7 @@ public interface ISupervisedHotspot
     Task Failure => Task.Delay(Timeout.Infinite);
     bool OwnsSession { get; }
     bool HasPending { get; }
+    bool WasStoppedExternally => false;
     void CancelPendingStart();
     Task StartAsync(JsonElement configuration);
     Task AdoptRecoveredAsync(JsonElement configuration) => Task.FromException(new NotSupportedException("Adoption not supported"));
@@ -23,13 +24,57 @@ public sealed class SupervisorLoop(ISupervisedHotspot session, TimeSpan cleanupB
     {
         using var lifetime = new CancellationTokenSource();
         var explicitStop = false;
+        JsonElement? lastConfiguration = null;
+        var autoReconnect = false;
+        var lastRetry = Stopwatch.StartNew();
+        var retried = false;
+
+        async Task ReconnectIfNeededAsync()
+        {
+            if (!autoReconnect || !lastConfiguration.HasValue || !session.WasStoppedExternally)
+                return;
+            if (retried && lastRetry.Elapsed < TimeSpan.FromMinutes(1)) return;
+            retried = true;
+            lastRetry.Restart();
+            log("Windows desligou o hotspot; tentando religar com a configuração da sessão", null);
+            await session.StopAsync();
+            if (parentExited.IsCompleted || lifetime.IsCancellationRequested) return;
+            await session.StartAsync(lastConfiguration.Value);
+        }
         try
         {
             await SupervisorProtocol.WriteAsync(pipe, new SupervisorReply(true, "ready", false), lifetime.Token);
             while (true)
             {
                 var reading = SupervisorProtocol.ReadAsync<SupervisorRequest>(pipe, lifetime.Token);
-                var interrupted = await Task.WhenAny(reading, parentExited, session.Failure);
+                // Keep the same pending read while checking for external stops,
+                // including when the settings page is closed or in the tray.
+                Task interrupted;
+                while (true)
+                {
+                    if (!autoReconnect)
+                    {
+                        interrupted = await Task.WhenAny(reading, parentExited, session.Failure);
+                        break;
+                    }
+                    var tick = Task.Delay(TimeSpan.FromSeconds(5), lifetime.Token);
+                    interrupted = await Task.WhenAny(reading, parentExited, session.Failure, tick);
+                    if (interrupted != tick || reading.IsCompleted || parentExited.IsCompleted)
+                    {
+                        if (interrupted == tick)
+                            interrupted = await Task.WhenAny(reading, parentExited, session.Failure);
+                        break;
+                    }
+                    var recovery = Task.Run(ReconnectIfNeededAsync);
+                    if (await Task.WhenAny(recovery, parentExited, session.Failure) != recovery)
+                    {
+                        Observe(recovery);
+                        session.CancelPendingStart();
+                        interrupted = parentExited;
+                        break;
+                    }
+                    await recovery;
+                }
                 if (interrupted != reading)
                 {
                     Observe(reading); log("Interface encerrada ou backend falhou; iniciando limpeza independente", null); break;
@@ -40,10 +85,25 @@ public sealed class SupervisorLoop(ISupervisedHotspot session, TimeSpan cleanupB
                 Task<string> work = Task.Run(async () =>
                 {
                     if (request.Command == "start" && request.Configuration.HasValue)
-                    { await session.StartAsync(request.Configuration.Value); return await session.ReadStatusAsync(); }
+                    {
+                        await session.StartAsync(request.Configuration.Value);
+                        lastConfiguration = request.Configuration;
+                        autoReconnect = request.Configuration.Value.TryGetProperty("AutoReconnect", out var enabled)
+                            && enabled.ValueKind == JsonValueKind.True;
+                        return await session.ReadStatusAsync();
+                    }
                     if (request.Command == "adopt-recovered" && request.Configuration.HasValue)
                     { await session.AdoptRecoveredAsync(request.Configuration.Value); return await session.ReadStatusAsync(); }
-                    if (request.Command == "status") return await session.ReadStatusAsync();
+                    if (request.Command is "reconnect-on" or "reconnect-off")
+                    {
+                        autoReconnect = request.Command == "reconnect-on" && lastConfiguration.HasValue;
+                        return "";
+                    }
+                    if (request.Command == "status")
+                    {
+                        return autoReconnect && session.WasStoppedExternally
+                            ? AppStrings.Get("Text_AutoReconnectWaiting") : await session.ReadStatusAsync();
+                    }
                     throw new InvalidOperationException(AppStrings.Get("Text_RecoveryMessage15"));
                 });
                 if (await Task.WhenAny(work, parentExited, session.Failure) != work)

@@ -15,6 +15,7 @@ public sealed class ManualHotspotSession
     private Process? helper;
     private NamedPipeServerStream? pipe;
     private bool owned;
+    private bool autoReconnect;
     private int maintenance;
     public bool OwnsSession => owned;
 
@@ -39,6 +40,7 @@ public sealed class ManualHotspotSession
     public Task StartAsync(HotspotConfig config) => ExchangeAsync("start", config);
     internal Task AdoptRecoveredAsync(Guid upstreamId) => ExchangeAsync("adopt-recovered", new HotspotConfig { UpstreamAdapterId = upstreamId });
     public Task StopAsync() => ExchangeAsync("stop");
+    internal Task SetAutoReconnectAsync(bool enabled) => ExchangeAsync(enabled ? "reconnect-on" : "reconnect-off");
     public async Task<string> ReadStatusAsync()
     {
         if (!owned) return AppStrings.Get("Text_TestIdle");
@@ -76,6 +78,7 @@ public sealed class ManualHotspotSession
         }
         try
         {
+            if ((command is "reconnect-on" or "reconnect-off") && !owned) return "";
             if (command == "stop" && helper == null) return AppStrings.Get("Text_TestIdle");
             if (helper == null)
             {
@@ -83,12 +86,16 @@ public sealed class ManualHotspotSession
                     throw new IOException(AppStrings.Get("Text_RecoveryMessage01"));
                 await LaunchAsync();
             }
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(command == "start" ? 55 : command == "stop" ? 14 : 20));
+            // A request can arrive while the supervisor is completing a restart.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(
+                autoReconnect ? 105 : command == "start" ? 55 : command == "stop" ? 14 : 20));
             await SupervisorProtocol.WriteAsync(pipe!, new SupervisorRequest(command,
                 config == null ? null : JsonSerializer.SerializeToElement(config)), timeout.Token);
             var reply = await SupervisorProtocol.ReadAsync<SupervisorReply>(pipe!, timeout.Token);
             if (!reply.Success) throw new IOException(reply.Status);
             owned = reply.OwnsSession;
+            if (command == "start") autoReconnect = config?.AutoReconnect == true;
+            if (command is "reconnect-on" or "reconnect-off") autoReconnect = command == "reconnect-on";
             if (command == "status" && !owned)
             {
                 // An external stop has already cleaned the session. EOF lets the
@@ -152,5 +159,6 @@ public sealed class ManualHotspotSession
         pipe?.Dispose(); pipe = null;
         helper?.Dispose(); helper = null;
         owned = false;
+        autoReconnect = false;
     }
 }

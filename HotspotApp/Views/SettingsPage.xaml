@@ -78,6 +78,9 @@
                       Command="{x:Bind ViewModel.ToggleHotspotCommand}"/>
               <Button x:Uid="SettingsPage_RefreshTest" AutomationProperties.AutomationId="RefreshManualTest" Command="{x:Bind ViewModel.RefreshTestCommand}"/>
             </StackPanel>
+            <ToggleSwitch x:Uid="SettingsPage_AutoReconnect" AutomationProperties.AutomationId="AutoReconnect"
+                          IsOn="{x:Bind ViewModel.AutoReconnect, Mode=TwoWay}"
+                          IsEnabled="{x:Bind ViewModel.CanToggleHotspot, Mode=OneWay}"/>
             <TextBlock Style="{StaticResource SupportingText}" x:Uid="SettingsPage_ManualTestDescription" TextWrapping="Wrap"/>
           </StackPanel>
         </Border>

@@ -604,4 +604,5 @@ Status: {1}</value>
   <data name="SettingsPage_ShowAllChannels.Header" xml:space="preserve"><value>Mostrar todos os canais</value></data>
   <data name="SettingsPage_ShowAllChannels.OffContent" xml:space="preserve"><value>Validados na AX200</value></data>
   <data name="SettingsPage_ShowAllChannels.OnContent" xml:space="preserve"><value>Todos os canais</value></data>
+  <data name="SettingsPage_AutoReconnect.Header" xml:space="preserve"><value>Religar hotspot automaticamente</value></data>   <data name="Text_AutoReconnectWaiting" xml:space="preserve"><value>Hotspot desligado pelo Windows. Aguardando religação automática.</value></data>
 </root>

@@ -21,6 +21,7 @@ public sealed class LocalHotspotSession
     private readonly CancellationTokenSource shutdown = new();
     public bool OwnsSession => _manager != null || _dns != null || _channel != null || _customDns != null || queue.HasPending;
     public bool HasPending => queue.HasPending;
+    internal bool WasStoppedExternally => _manager?.TetheringOperationalState == TetheringOperationalState.Off;
     public void CancelPendingStart() => shutdown.Cancel();
 
     public Task StartAsync(HotspotConfig config) => queue.RunAsync("Iniciar hotspot", async token =>

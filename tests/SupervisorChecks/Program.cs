@@ -51,11 +51,14 @@ if (args.Length > 0 && args[0] == "owner")
     await pipe.WaitForConnectionAsync();
     if (!PipePeer.GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var peer) || peer != helper.Id) throw new Exception("Filho errado");
     await SupervisorProtocol.ReadAsync<SupervisorReply>(pipe, CancellationToken.None);
-    await SupervisorProtocol.WriteAsync(pipe, new SupervisorRequest(args[1] == "adopt" ? "adopt-recovered" : "start", JsonSerializer.SerializeToElement(new { })), CancellationToken.None);
+    await SupervisorProtocol.WriteAsync(pipe, new SupervisorRequest(args[1] == "adopt" ? "adopt-recovered" : "start",
+        JsonSerializer.SerializeToElement(new { AutoReconnect = args[1] == "external-stop" })), CancellationToken.None);
     if (args[1] is "late" or "blocked") { await Task.Delay(Timeout.Infinite); return; }
     await SupervisorProtocol.ReadAsync<SupervisorReply>(pipe, CancellationToken.None);
-    if (args[1] is "normal" or "adopt")
+    if (args[1] is "normal" or "adopt" or "external-stop")
     {
+        if (args[1] == "external-stop")
+            await Until(() => File.Exists(Path.Combine(args[2], "restarted")));
         await SupervisorProtocol.WriteAsync(pipe, new SupervisorRequest("stop"), CancellationToken.None);
         var reply = await SupervisorProtocol.ReadAsync<SupervisorReply>(pipe, CancellationToken.None);
         if (!reply.Success) throw new Exception("Parada normal falhou");
@@ -74,7 +77,7 @@ if (args.Length > 0 && args[0] == "owner")
     return;
 }
 
-foreach (var scenario in new[] { "normal", "crash", "late", "blocked", "disconnect", "retry", "invalid", "adopt", "backend-fault" })
+foreach (var scenario in new[] { "normal", "crash", "late", "blocked", "disconnect", "retry", "invalid", "adopt", "backend-fault", "external-stop" })
 {
     var directory = Path.Combine(Path.GetTempPath(), "y-hotspot-supervisor-check-" + Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(directory);
@@ -86,6 +89,8 @@ foreach (var scenario in new[] { "normal", "crash", "late", "blocked", "disconne
     var success = bool.Parse(File.ReadAllText(Path.Combine(directory, "result")));
     if (success != (scenario != "blocked")) throw new Exception("Resultado inesperado: " + scenario);
     var stopped = File.Exists(Path.Combine(directory, "stopped"));
+    if (scenario == "external-stop" && !File.Exists(Path.Combine(directory, "restarted")))
+        throw new Exception("O supervisor não religou após uma parada externa.");
     if (stopped != success) throw new Exception("Parada indevida/ausente: " + scenario);
     var pid = int.Parse(File.ReadAllText(Path.Combine(directory, "pid")));
     try { using var helper = Process.GetProcessById(pid); await helper.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(3)); }
@@ -116,6 +121,9 @@ sealed class FakeSession(string scenario, string folder) : ISupervisedHotspot
     private volatile bool active;
     private volatile bool pending;
     private int stops;
+    private int starts;
+    private bool wasStoppedExternally;
+    public bool WasStoppedExternally => wasStoppedExternally;
     public bool OwnsSession => active || pending;
     public bool HasPending => pending;
     public void CancelPendingStart() { }
@@ -127,6 +135,11 @@ sealed class FakeSession(string scenario, string folder) : ISupervisedHotspot
         if (scenario == "blocked") { await Task.Delay(Timeout.Infinite); return; }
         if (scenario == "late") Thread.Sleep(700); // Bloqueio antes de devolver Task.
         active = true; pending = false;
+        if (scenario == "external-stop")
+        {
+            wasStoppedExternally = ++starts == 1;
+            if (!wasStoppedExternally) File.WriteAllText(Path.Combine(folder, "restarted"), "started again");
+        }
         if (scenario == "backend-fault") _ = Task.Run(async () => { await Task.Delay(200); failure.TrySetResult(); });
     }
     public Task<string> ReadStatusAsync() => Task.FromResult("ativo simulado");
