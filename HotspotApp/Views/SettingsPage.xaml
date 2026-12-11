@@ -78,9 +78,18 @@
                       Command="{x:Bind ViewModel.ToggleHotspotCommand}"/>
               <Button x:Uid="SettingsPage_RefreshTest" AutomationProperties.AutomationId="RefreshManualTest" Command="{x:Bind ViewModel.RefreshTestCommand}"/>
             </StackPanel>
-            <ToggleSwitch x:Uid="SettingsPage_AutoReconnect" AutomationProperties.AutomationId="AutoReconnect"
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <ToggleSwitch x:Uid="SettingsPage_StartWithWindows" AutomationProperties.AutomationId="StartWithWindows"
+                            MinWidth="0" IsOn="{x:Bind ViewModel.StartWithWindows, Mode=TwoWay}"
+                            IsEnabled="{x:Bind ViewModel.CanToggleHotspot, Mode=OneWay}"/>
+              <ToggleSwitch Grid.Column="1" MinWidth="0" x:Uid="SettingsPage_AutoReconnect" AutomationProperties.AutomationId="AutoReconnect"
                           IsOn="{x:Bind ViewModel.AutoReconnect, Mode=TwoWay}"
                           IsEnabled="{x:Bind ViewModel.CanToggleHotspot, Mode=OneWay}"/>
+            </Grid>
             <TextBlock Style="{StaticResource SupportingText}" x:Uid="SettingsPage_ManualTestDescription" TextWrapping="Wrap"/>
           </StackPanel>
         </Border>

@@ -94,6 +94,23 @@ public sealed partial class SettingsViewModel : ViewModelBase, ViewModelBase.IIn
     private bool _disableAutoConfig;
     private bool _useCustomDns;
     private bool _autoReconnect;
+    public bool StartWithWindows
+    {
+        get => _serviceStateManager.StartsHotspotAtLogon;
+        set
+        {
+            try { _serviceStateManager.SetHotspotStartup(value); }
+            catch (Exception ex)
+            {
+                ManualTestDiagnostics.Write("Falha ao atualizar a inicialização com o Windows", ex);
+                TestStatus = AppStrings.Format("Text_TestFailed", ex.Message);
+            }
+            OnPropertyChanged(nameof(StartWithWindows));
+        }
+    }
+
+    internal Task StartAtLogonAsync() =>
+        StartWithWindows && !_manualSession.OwnsSession ? StartTestAsync() : Task.CompletedTask;
     public bool AutoReconnect
     {
         get => _autoReconnect;

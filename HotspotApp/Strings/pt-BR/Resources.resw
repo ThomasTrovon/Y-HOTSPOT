@@ -605,4 +605,5 @@ Status: {1}</value>
   <data name="SettingsPage_ShowAllChannels.OffContent" xml:space="preserve"><value>Validados na AX200</value></data>
   <data name="SettingsPage_ShowAllChannels.OnContent" xml:space="preserve"><value>Todos os canais</value></data>
   <data name="SettingsPage_AutoReconnect.Header" xml:space="preserve"><value>Religar hotspot automaticamente</value></data>   <data name="Text_AutoReconnectWaiting" xml:space="preserve"><value>Hotspot desligado pelo Windows. Aguardando religação automática.</value></data>
+  <data name="SettingsPage_StartWithWindows.Header" xml:space="preserve"><value>Iniciar automaticamente na inicialização do Windows</value></data>
 </root>

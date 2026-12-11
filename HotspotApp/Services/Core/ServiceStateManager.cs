@@ -11,6 +11,29 @@ public sealed class ServiceStateManager(
     ILogger<ServiceStateManager> logger
 )
 {
+    private const string RunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
+    internal const string HotspotStartupArgument = "--start-hotspot";
+
+    public bool StartsHotspotAtLogon
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue(AppConstants.AppName) is string command
+                && command.EndsWith(" " + HotspotStartupArgument, StringComparison.Ordinal);
+        }
+    }
+
+    public void SetHotspotStartup(bool enabled)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+        if (enabled)
+            key.SetValue(AppConstants.AppName,
+                $"\"{ProcessExecutablePathProvider.GetExecutablePath()}\" {HotspotStartupArgument}");
+        else if (StartsHotspotAtLogon)
+            key.DeleteValue(AppConstants.AppName, false);
+    }
+
     public async Task ApplyAsync(bool wantsEnabled)
     {
         var exePath = ProcessExecutablePathProvider.GetExecutablePath();
@@ -43,13 +66,13 @@ public sealed class ServiceStateManager(
                 forceReinstall
             );
 
-            SetAutostart(true, exePath);
+            if (!StartsHotspotAtLogon) SetAutostart(true, exePath);
         }
         else
         {
             await serviceManager.ApplyServiceStateAsync(AppConstants.AppName, false, () => exePath);
 
-            RemoveAutostart();
+            if (!StartsHotspotAtLogon) RemoveAutostart();
             await ElevatedMaintenance.ExecuteAsync("restore-service");
         }
     }
@@ -58,8 +81,7 @@ public sealed class ServiceStateManager(
     {
         try
         {
-            const string runKey = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run";
-            using var key = Registry.CurrentUser.OpenSubKey(runKey, true);
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, true);
             if (enable)
             {
                 if (!string.IsNullOrEmpty(exePath))

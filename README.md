@@ -53,6 +53,8 @@ Extract the Windows x64 package from this fork's Releases page into a writable f
 5. To edit a running session, change the fields and click **Save and apply**. It persists the configuration, stops the session, and restarts it; clients disconnect briefly. Starting alone does not persist edited fields.
 6. **Stop hotspot** ends the session. Close sends the window to the tray; use the tray Exit action to exit. Stop the app-managed hotspot before changing the UI language.
 
+Enable **Start automatically when signing in to Windows** in Settings to launch the hotspot with saved settings at sign-in. Approve the Windows UAC prompt when it appears.
+
 ## Channel compatibility
 
 Automatic is the default. Manual attempts are allowed without a hardware-ID, version or driver-hash lock. The app asks for confirmation when you select an unvalidated channel or another adapter. Reference tested package: **Intel Wi-Fi 6 AX200 160MHz, driver 24.0.2.1**, hardware ID `PCI\VEN_8086&DEV_2723&SUBSYS_00848086`.
@@ -92,7 +94,7 @@ Use Windows, .NET 10 SDK, and compatible Windows SDK/build tooling. From PowerSh
 .\build.ps1
 ```
 
-Output: `dist/releases/Y-HOTSPOT-2.0.5-win-x64`, containing the executable, documentation, and licenses. Building does not install drivers or publish. [NDISAPI provenance and rebuild instructions](HotspotApp/Import/ndisapi/README.md) document the included user-mode DLL.
+Output: `dist/releases/Y-HOTSPOT-2.0.6-win-x64`, containing the executable, documentation, and licenses. Building does not install drivers or publish. [NDISAPI provenance and rebuild instructions](HotspotApp/Import/ndisapi/README.md) document the included user-mode DLL.
 
 Non-network checks:
 
@@ -183,6 +185,8 @@ Baixe a versão Windows x64 na página de versões deste fork. Extraia em uma pa
 5. Para alterar uma sessão ativa, edite os campos e clique em **Salvar e aplicar**. A configuração é gravada, a sessão é parada e reiniciada; os clientes são desconectados brevemente. Apenas iniciar não grava os campos editados.
 6. **Parar hotspot** encerra a sessão. Fechar envia a janela para a bandeja; use Sair no menu da bandeja para encerrar o aplicativo. Pare o hotspot gerenciado pelo app antes de trocar o idioma.
 
+Ative **Iniciar automaticamente na inicialização do Windows** em Configurações para iniciar o hotspot com as configurações salvas ao entrar na sua conta. Confirme o aviso do UAC quando aparecer.
+
 ## Compatibilidade dos canais
 
 Automático é o padrão. Tentativas manuais são permitidas sem bloqueio por identificador de hardware, versão ou hash do driver. O aplicativo pede confirmação ao selecionar um canal ainda sem validação ou outro adaptador. Pacote de referência testado: **Intel Wi-Fi 6 AX200 160MHz, driver 24.0.2.1**, hardware ID `PCI\VEN_8086&DEV_2723&SUBSYS_00848086`.
@@ -222,7 +226,7 @@ Use Windows, SDK .NET 10 e ferramentas compatíveis do Windows SDK. No PowerShel
 .\build.ps1
 ```
 
-Saída: `dist/releases/Y-HOTSPOT-2.0.5-win-x64`, com executável, documentação e licenças. Compilar não instala drivers nem publica. A [procedência e as instruções de recompilação do NDISAPI](HotspotApp/Import/ndisapi/README.md) documentam a DLL de usuário incluída.
+Saída: `dist/releases/Y-HOTSPOT-2.0.6-win-x64`, com executável, documentação e licenças. Compilar não instala drivers nem publica. A [procedência e as instruções de recompilação do NDISAPI](HotspotApp/Import/ndisapi/README.md) documentam a DLL de usuário incluída.
 
 Verificações que não alteram a rede:
 

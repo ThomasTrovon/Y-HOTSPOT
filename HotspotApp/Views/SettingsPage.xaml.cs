@@ -51,5 +51,10 @@ public sealed partial class SettingsPage : ViewModelPage
     {
         _dialogService.SetXamlRoot(XamlRoot);
         await ViewModel.RefreshSessionStateAsync();
+        if (App.StartHotspotAtLogon)
+        {
+            App.StartHotspotAtLogon = false;
+            await ViewModel.StartAtLogonAsync();
+        }
     }
 }

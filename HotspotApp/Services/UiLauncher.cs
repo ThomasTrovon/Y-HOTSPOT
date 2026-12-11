@@ -2,6 +2,7 @@ using HotspotApp.Constants;
 using HotspotApp.Localization;
 using HotspotApp.Logging;
 using HotspotApp.Services.UI;
+using HotspotApp.Services.Core;
 using Microsoft.UI.Dispatching;
 
 namespace HotspotApp.Services;
@@ -11,7 +12,8 @@ public static class UiLauncher
     public static void Run(string[] args)
     {
         App.StartInTray = args.Contains("--tray");
-        App.StartInSettings = args.Contains("--settings");
+        App.StartHotspotAtLogon = args.Contains(ServiceStateManager.HotspotStartupArgument);
+        App.StartInSettings = App.StartHotspotAtLogon || args.Contains("--settings");
         LanguagePreferences.Initialize();
 
         LoggingBootstrapper.InitializeLogLevelAsync(forUser: true).GetAwaiter().GetResult();

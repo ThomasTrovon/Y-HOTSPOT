@@ -605,4 +605,5 @@ Status: {1}</value>
   <data name="SettingsPage_ShowAllChannels.OffContent" xml:space="preserve"><value>Validated on AX200</value></data>
   <data name="SettingsPage_ShowAllChannels.OnContent" xml:space="preserve"><value>All channels</value></data>
   <data name="SettingsPage_AutoReconnect.Header" xml:space="preserve"><value>Restart hotspot automatically</value></data>   <data name="Text_AutoReconnectWaiting" xml:space="preserve"><value>Windows stopped the hotspot. Waiting to restart it automatically.</value></data>
+  <data name="SettingsPage_StartWithWindows.Header" xml:space="preserve"><value>Start automatically when signing in to Windows</value></data>
 </root>
